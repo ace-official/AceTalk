@@ -3054,6 +3054,7 @@
 
     /* --- ACE SCREENER LOGIC (NO SETTINGS) --- */
     let idleTimer = null;
+    var hamaDocked = false;   // Hama OS'ta tarayıcı yan panelindeyken Ace Screener açılmaz
     let screenerActive = false;
     let barTimeout = null;
     const TEN_MINS = 5 * 60 * 1000;   // Dahlia: 5 minutes
@@ -3065,7 +3066,7 @@
     }
 
     function openAceScreener() {
-        if (call || isRecording) { resetIdleTimer(); return; }
+        if (call || isRecording || hamaDocked) { resetIdleTimer(); return; }
         screenerActive = true;
         document.getElementById('ace-screener-overlay').style.display = 'block'; if (window.screenerStart) screenerStart();
         document.getElementById('settings-modal').style.display = 'none';
@@ -4325,6 +4326,7 @@
         else if (a.action === 'share') hamaShare(pid, a);
         else if (a.action === 'status') hamaStatus(a.mode);
         else if (a.action === 'theme') hamaTheme(a);
+        else if (a.action === 'dock') { hamaDocked = !!a.on; if (hamaDocked && screenerActive) closeAceScreener(); }
     });
     if (window.HamaOS) { try { window.HamaOS.notify({ kind: 'ready' }); } catch (e) {} hamaUnreadSoon(); }
 
