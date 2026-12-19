@@ -60,6 +60,13 @@
             --label-color: #555555 !important;
         }
 
+        /* Hama OS: sistem temasına ve vurgu rengine uyum */
+        body.hama-tint { --skype-blue: var(--hama-acc) !important; --bg-base: color-mix(in srgb, var(--hama-tint) 7%, #222) !important; --grid-light: color-mix(in srgb, var(--hama-tint) 10%, #333) !important; --grid-dark: color-mix(in srgb, var(--hama-tint) 12%, #444) !important; --grid-accent: color-mix(in srgb, var(--hama-tint) 9%, #2a2a2a) !important; --bar-gray: color-mix(in srgb, var(--hama-tint) 7%, #1f1f1f) !important; }
+        body.hama-tint.light-theme { --bg-base: color-mix(in srgb, var(--hama-tint) 4%, #fff) !important; --grid-light: color-mix(in srgb, var(--hama-tint) 7%, #f3f3f5) !important; --grid-dark: color-mix(in srgb, var(--hama-tint) 14%, #ccc) !important; --grid-accent: color-mix(in srgb, var(--hama-tint) 9%, #e8e8ea) !important; --bar-gray: color-mix(in srgb, var(--hama-tint) 6%, #eee) !important; }
+        body.hama-tint .tile:not(.tile-add):not(.tile-archived) .tile-initial, body.hama-tint .archived-list-item .initial, body.hama-tint .share-av, body.hama-tint .recent-av, body.hama-tint .rail-av, body.hama-tint .user-corner-avatar, body.hama-tint .avatar-sq, body.hama-tint .call-avatar { background: var(--hama-acc); color: var(--hama-acc-fg); opacity: 1; }
+        body.hama-tint .action-btn:hover, body.hama-tint .arch-out:hover, body.hama-tint .status-count, body.hama-tint button[style*="background:var(--skype-blue)"], body.hama-tint button[style*="background: var(--skype-blue)"] { color: var(--hama-acc-fg) !important; }
+        body.hama-tint .rx-badge.mine { background: color-mix(in srgb, var(--hama-acc) 18%, transparent); }
+
         * { box-sizing: border-box; font-family: 'Ubuntu', sans-serif; border-radius: 0 !important; margin: 0; padding: 0; scrollbar-width: none; }
         ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
@@ -4281,6 +4288,15 @@
         const contacts = loadContacts();
         connections.forEach(c => { if (contacts[c.peer]) { try { c.send({ type: 'profile', name: myProfile.name, avatar: myProfile.avatarB64, textStatus: myProfile.statusText, statusMode: myProfile.statusMode }); } catch (e) {} } });
     }
+    // Hama'nın açık/koyu teması ve vurgu rengi: kayıtlı AceTalk tercihine dokunmadan uygulanır
+    function hamaTheme(a) {
+        const ok = v => typeof v === 'string' && v.length < 90 && /^[a-z0-9#(),.%\s\/-]+$/i.test(v) && CSS.supports('color', v);
+        if (!ok(a.acc) || !ok(a.accFg) || !ok(a.tint)) return;
+        const b = document.body;
+        b.style.setProperty('--hama-acc', a.acc); b.style.setProperty('--hama-acc-fg', a.accFg); b.style.setProperty('--hama-tint', a.tint);
+        b.classList.add('hama-tint'); b.classList.toggle('light-theme', !a.dark);
+        const tg = document.getElementById('theme-toggle'); if (tg) tg.checked = !a.dark;
+    }
     function hamaNotifyMsg(pid, name, raw, data) {
         try { window.HamaOS.notify({ kind: 'message', key: String(data.msgId || Date.now()), peer: pid, name: String(name || ''), text: hamaPlain(raw, data.kind), avatar: safeAvatar(peerAvatars[pid]) || '' }); } catch (e) {}
     }
@@ -4305,6 +4321,7 @@
         else if (a.action === 'contacts') hamaContacts();
         else if (a.action === 'share') hamaShare(pid, a);
         else if (a.action === 'status') hamaStatus(a.mode);
+        else if (a.action === 'theme') hamaTheme(a);
     });
     if (window.HamaOS) { try { window.HamaOS.notify({ kind: 'ready' }); } catch (e) {} hamaUnreadSoon(); }
 
