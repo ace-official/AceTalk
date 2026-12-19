@@ -3612,7 +3612,8 @@
                         const senderName = peerNames[conn.peer] || peerIdToName(conn.peer);
                         let notifText = typeof parsedRaw === 'string' && parsedRaw.length > 40 ? parsedRaw.substring(0, 40) + '...' : (typeof parsedRaw === 'string' ? parsedRaw : '📷 Media');
                         if (data.kind === 'html' || notifText.includes('<img') || notifText.includes('<audio') || notifText.includes('<video') || notifText.includes('<a ')) notifText = "📷 Media";
-                        if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") { new Notification("AceTalk: " + senderName, { body: notifText, icon: safeAvatar(peerAvatars[conn.peer]) || 'acetalk-icon-192.png' }); }
+                        if (window.HamaOS) hamaNotifyMsg(conn.peer, senderName, parsedRaw, data);
+                        else if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") { new Notification("AceTalk: " + senderName, { body: notifText, icon: safeAvatar(peerAvatars[conn.peer]) || 'acetalk-icon-192.png' }); }
                         if (document.visibilityState === 'visible') { showToast(senderName, notifText, 'message'); }
                     }
                 })();
@@ -3729,13 +3730,18 @@
     async function sendMessage() {
         const input = document.getElementById('message-input'); if(!input) return;
         const rawBody = input.value.trim(); if(!rawBody || !activePeerId) return;
+        input.value = ''; notifyTyping(false);
+        await sendTextTo(activePeerId, rawBody);
+    }
+    // Hama OS: bildirimden cevap verirken sohbet açık olmayabilir; mesaj o kişinin sohbetine yazılır
+    async function sendTextTo(pid, rawBody) {
+        rawBody = String(rawBody || '').trim(); if (!rawBody || !pid || !loadContacts()[pid]) return false;
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); const msgId = Date.now().toString(); const parsed = parseMarkdown(rawBody);
 
-        upsertContact(activePeerId, peerNames[activePeerId] || null, { type: 'local', rawText: rawBody, body: parsed, time: time, msgId: msgId, status: 'sent' });
-        addMessage(parsed, 'local', time, true, 'sent', msgId);
-        input.value = ''; notifyTyping(false);
+        upsertContact(pid, peerNames[pid] || null, { type: 'local', rawText: rawBody, body: parsed, time: time, msgId: msgId, status: 'sent' });
+        if (activePeerId === pid) addMessage(parsed, 'local', time, true, 'sent', msgId);
 
-        if (activePeerId === 'ace_test') {
+        if (pid === 'ace_test') {
             setTimeout(() => {
                 if(soundEnabled) playAudio('snd-msg');
                 const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); const replyMsgId = Date.now().toString(); const replyText = `[Test Reply] Received "${rawBody}"!`;
@@ -3743,14 +3749,15 @@
                 updateMsgStatus('ace_test', msgId, 'seen');
                 upsertContact('ace_test', 'Test', { type: 'remote', rawText: replyText, body: replyText, time: replyTime, msgId: replyMsgId, status: 'seen' });
                 if (activePeerId === 'ace_test') { addMessage(replyText, 'remote', replyTime, true, 'seen', replyMsgId); }
-            }, 1000); return;
+            }, 1000); return true;
         }
 
-        const targets = connections.filter(c => c.peer === activePeerId);
+        const targets = connections.filter(c => c.peer === pid);
         for (let c of targets) {
             if (e2eKeys[c.peer]) { const enc = await encryptMsg(rawBody, e2eKeys[c.peer]); try { c.send({type: 'msg', name: myProfile.name, body: enc, time: time, msgId: msgId, isEncrypted: true}); } catch(e){} } 
             else { try { c.send({type: 'msg', name: myProfile.name, body: rawBody, time: time, msgId: msgId}); } catch(e){} }
         }
+        return true;
     }
 
     function addMessage(text, type, time, scroll, status = 'sent', msgId = null) {
@@ -4120,13 +4127,14 @@
         $c('incoming-call-sub').textContent = CL(kind === 'video' ? 'video' : 'voice');
         panel.style.display = 'flex'; ringStart(true);
         mc.on('close', () => { if (call && call.mc === mc && !call.answered && !call.ended) finishCall('missed', false); });
-        try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('AceTalk · ' + CL('incoming'), { body: callPeerName(mc.peer), icon: 'acetalk-icon-192.png' }); } catch (e) {}
+        if (window.HamaOS) hamaNotifyCall(call);
+        else try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('AceTalk · ' + CL('incoming'), { body: callPeerName(mc.peer), icon: 'acetalk-icon-192.png' }); } catch (e) {}
         call.ringTimer = setTimeout(() => { if (call && call.dir === 'in' && !call.answered) finishCall('missed'); }, CALL_RING_MS);
     }
     async function answerCall() {
         if (!call || call.dir !== 'in' || call.answered) return;
         call.answered = true; clearTimeout(call.ringTimer); ringStop();
-        $c('incoming-call-panel').style.display = 'none';
+        $c('incoming-call-panel').style.display = 'none'; hamaCallEnd(call);
         let media;
         try { media = await getMedia(call.kind); } catch (e) { showToast(CL('voice'), CL('media'), 'error'); sendCallSignal(call.peerId, { type: 'call_rejected' }); finishCall('rejectedByMe'); return; }
         if (!call || call.ended) { media.stream.getTracks().forEach(t => t.stop()); return; }
@@ -4166,7 +4174,7 @@
         if (closeMc && c.mc) { try { c.mc.close(); } catch (e) {} }
         if (c.local) c.local.getTracks().forEach(t => t.stop());
         if (c.screen) c.screen.getTracks().forEach(t => t.stop());
-        hideCallUI();
+        hideCallUI(); hamaCallEnd(c);
         const dur = c.connectedAt ? (Date.now() - c.connectedAt) / 1000 : 0;
         if (!silent) logCall(c.peerId, c.kind, c.dir, c.connectedAt ? 'answered' : status, dur, c.startedAt);
     }
@@ -4206,12 +4214,57 @@
     async function shareScreen() {
         if (!call || !call.mc || !call.mc.peerConnection) return;
         try {
-            const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true }); const screenTrack = screenStream.getVideoTracks()[0];
+            const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: Math.min(3840, Math.round(screen.width * (window.devicePixelRatio || 1))) }, height: { ideal: Math.min(2160, Math.round(screen.height * (window.devicePixelRatio || 1))) }, frameRate: { ideal: 30, max: 60 } }, audio: false }); const screenTrack = screenStream.getVideoTracks()[0];
+            try { screenTrack.contentHint = 'detail'; } catch (e) {}
             const sender = call.mc.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video'); if (!sender) { screenTrack.stop(); return; }
             const camTrack = sender.track; await sender.replaceTrack(screenTrack); call.screen = screenStream; $c('call-local').srcObject = screenStream;
-            screenTrack.onended = async () => { if (!call) return; try { await sender.replaceTrack(camTrack); } catch (e) {} $c('call-local').srcObject = call.local; call.screen = null; };
+            const camParams = screenParams(sender, true);
+            screenTrack.onended = async () => { if (!call) return; try { await sender.replaceTrack(camTrack); } catch (e) {} screenParams(sender, false, camParams); $c('call-local').srcObject = call.local; call.screen = null; };
         } catch (e) { console.warn('Screen share cancelled/unsupported.'); }
     }
+    // Ekran paylaşırken: daha yüksek bit hızı, çözünürlük korunur. Bitince kameranın ayarları geri gelir.
+    function screenParams(sender, on, old) {
+        try {
+            const p = sender.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+            const prev = { maxBitrate: p.encodings[0].maxBitrate, degradationPreference: p.degradationPreference };
+            if (on) { p.encodings[0].maxBitrate = 8000000; p.degradationPreference = 'maintain-resolution'; }
+            else if (old) { if (old.maxBitrate) p.encodings[0].maxBitrate = old.maxBitrate; else delete p.encodings[0].maxBitrate; p.degradationPreference = old.degradationPreference || 'balanced'; }
+            sender.setParameters(p).catch(() => {});
+            return prev;
+        } catch (e) { return null; }
+    }
+
+    /* ================= Hama OS =================
+       Hama OS'ta (window.HamaOS varsa) mesaj ve arama bildirimleri sistemin kendi kartlarında görünür:
+       mesaja AceTalk'a girmeden cevap verilir, arama kartından açılır, mesaj yazılır ya da kapatılır.
+       Başka yerlerde (tarayıcı, telefon) hiçbir şey değişmez. */
+    function hamaPlain(raw, kind) {
+        if (kind === 'html' || typeof raw !== 'string' || /<(img|audio|video|a)\b/i.test(raw)) return '📷 Media';
+        return raw.slice(0, 1000);
+    }
+    function hamaNotifyMsg(pid, name, raw, data) {
+        try { window.HamaOS.notify({ kind: 'message', key: String(data.msgId || Date.now()), peer: pid, name: String(name || ''), text: hamaPlain(raw, data.kind), avatar: safeAvatar(peerAvatars[pid]) || '' }); } catch (e) {}
+    }
+    function hamaNotifyCall(c) {
+        if (!c) return;
+        try { window.HamaOS.notify({ kind: 'call', key: String(c.startedAt), peer: c.peerId, name: callPeerName(c.peerId), video: c.kind === 'video', avatar: safeAvatar(peerAvatars[c.peerId]) || '' }); } catch (e) {}
+    }
+    function hamaCallEnd(c) {
+        if (!c || !window.HamaOS) return;
+        try { window.HamaOS.notify({ kind: 'call-end', key: String(c.startedAt), peer: c.peerId }); } catch (e) {}
+    }
+    if (window.HamaOS && window.HamaOS.onAction) window.HamaOS.onAction(a => {
+        if (!a || typeof a !== 'object') return;
+        const pid = typeof a.peer === 'string' ? a.peer : '';
+        const ringing = call && call.dir === 'in' && !call.answered && call.peerId === pid;
+        if (a.action === 'reply') sendTextTo(pid, a.text);
+        else if (a.action === 'open') { if (pid && loadContacts()[pid]) openChat(pid); }
+        else if (a.action === 'answer') { if (ringing) answerCall(); }
+        else if (a.action === 'decline') { if (ringing) rejectCall(); }
+        // Aramayı mesajla reddet (telefondaki gibi): önce mesaj, sonra arama kapanır
+        else if (a.action === 'decline-msg') { sendTextTo(pid, a.text).finally(() => { if (call && call.dir === 'in' && !call.answered && call.peerId === pid) rejectCall(); }); }
+    });
+
     window.addEventListener('beforeunload', () => { if (call) { try { sendCallSignal(call.peerId, { type: 'cancel_call', reason: 'hangup' }); } catch (e) {} } });
     /* ================= end calls ================= */
 
