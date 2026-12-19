@@ -3201,6 +3201,7 @@
             for (const id in contacts) { const c = contacts[id]; if (c && Array.isArray(c.messages)) c.messages = c.messages.map(m => slimMsg(m, limit)); }
             try {
                 localStorage.setItem('acetalk_contacts', JSON.stringify(contacts));
+                if (window.HamaOS) hamaUnreadSoon();
                 if (trimmed) showToast(ux('storageFull'), ux('storageTrimmed'), 'warning');
                 return true;
             } catch (e) {
@@ -3483,7 +3484,7 @@
 
     function saveProfile() {
         const editNameEl = document.getElementById('edit-name'); const n = editNameEl ? editNameEl.value.trim() : ''; const fileInput = document.getElementById('edit-avatar');
-        if(n) myProfile.name = n; myProfile.statusMode = tempStatusMode;
+        if(n) myProfile.name = n; myProfile.statusMode = tempStatusMode; delete myProfile.hamaPrev;
         if (fileInput && fileInput.files && fileInput.files[0]) {
             if (tooBig(fileInput.files[0], 10)) return;
             const reader = new FileReader(); reader.onload = async e => { try { myProfile.avatarB64 = await shrinkAvatar(e.target.result); } catch (er) { showToast('AceTalk', 'This picture could not be opened.', 'error'); return; } saveMyProfile(); updateProfileUI(); renderGrid(); const pModal = document.getElementById('profile-modal'); if(pModal) pModal.style.display = 'none'; connections.forEach(c => { try { c.send({type: 'profile', name: myProfile.name, avatar: myProfile.avatarB64, textStatus: myProfile.statusText, statusMode: myProfile.statusMode}); } catch(e){} }); }; reader.readAsDataURL(fileInput.files[0]);
@@ -3837,13 +3838,16 @@
         const file = input.files[0]; input.value = ''; const d = dict[currentLang] || dict['en'];
         if (tooBig(file, 20)) return;
         const reader = new FileReader();
-        reader.onload = async e => {
-            const b64 = e.target.result; const ext = file.name.split('.').pop().toLowerCase(); const isImg = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext); let mediaHtml = '';
+        reader.onload = e => sendMediaData(file.name, e.target.result);
+        reader.readAsDataURL(file);
+    }
+    async function sendMediaData(fileName, b64) {
+        {
+            const file = { name: String(fileName || 'file') }; const ext = file.name.split('.').pop().toLowerCase(); const isImg = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext); let mediaHtml = '';
             if (isImg) { mediaHtml = `<img src="${b64}" onclick="openImageViewer(this.src)" style="max-width:100%; border-radius:8px; cursor:pointer; margin-bottom:5px;">`; } 
             else { mediaHtml = `<div style="background:rgba(0,0,0,0.1); padding:10px; border-radius:8px;"><strong>${esc(file.name)}</strong><br><a href="${b64}" download="${esc(file.name)}" style="color:var(--status-green); font-size:12px;">⬇ D/L</a></div>`; }
             await sendSpecialMessage(mediaHtml);
-        };
-        reader.readAsDataURL(file);
+        }
     }
 
     /* voice messages: pick a format the browser can record AND the other side can play */
@@ -4242,6 +4246,41 @@
         if (kind === 'html' || typeof raw !== 'string' || /<(img|audio|video|a)\b/i.test(raw)) return '📷 Media';
         return raw.slice(0, 1000);
     }
+    var hamaUnreadT = null, hamaUnreadN = -1;   // var: saveContacts bu satırdan önce de çağrılabilir
+    function hamaUnreadSoon() {
+        clearTimeout(hamaUnreadT);
+        hamaUnreadT = setTimeout(() => {
+            const all = loadContacts(); let n = 0;
+            Object.values(all).forEach(c => { if (c && !c.isArchived && Array.isArray(c.messages)) n += c.messages.filter(m => m && m.type === 'remote' && m.status !== 'seen' && !m.isDeleted).length; });
+            if (n === hamaUnreadN) return; hamaUnreadN = n;
+            try { window.HamaOS.notify({ kind: 'unread', n }); } catch (e) {}
+        }, 300);
+    }
+    function hamaContacts() {
+        const all = loadContacts(); const last = c => { const m = (c.messages || [])[c.messages.length - 1]; return m ? (Number(m.msgId) || 0) : 0; };
+        const list = Object.keys(all).filter(pid => all[pid] && !all[pid].isArchived).sort((x, y) => last(all[y]) - last(all[x])).slice(0, 150)
+            .map(pid => ({ peer: pid, name: peerNames[pid] || all[pid].name || peerIdToName(pid), avatar: safeAvatar(peerAvatars[pid]) || '' }));
+        try { window.HamaOS.notify({ kind: 'contacts', list }); } catch (e) {}
+    }
+    async function hamaShare(pid, a) {
+        const fail = why => { try { window.HamaOS.notify({ kind: 'shared', peer: pid, n: 0, text: why || '' }); } catch (e) {} };
+        if (!pid || !loadContacts()[pid]) return fail();
+        if (a.error === 'big') return fail('20 MB');
+        if (a.error || typeof a.data !== 'string' || !/^data:[\w.+\/-]*;base64,[A-Za-z0-9+\/=]*$/.test(a.data)) return fail();
+        openChat(pid);
+        try { await sendMediaData(a.name, a.data); } catch (e) { return fail(); }
+        try { window.HamaOS.notify({ kind: 'shared', peer: pid, n: 1 }); } catch (e) {}
+    }
+    // Hama'da Rahatsız Etme açılınca durum da Rahatsız Etme olur; kapanınca önceki duruma döner
+    function hamaStatus(mode) {
+        const before = myProfile.statusMode || 'online';
+        if (mode === 'dnd') { if (before !== 'dnd') { myProfile.hamaPrev = before; myProfile.statusMode = 'dnd'; } }
+        else if (mode === 'auto') { if (myProfile.hamaPrev) { myProfile.statusMode = STATUS_MODES.includes(myProfile.hamaPrev) ? myProfile.hamaPrev : 'online'; delete myProfile.hamaPrev; } }
+        if (myProfile.statusMode === before) return;
+        saveMyProfile(); try { updateProfileUI(); } catch (e) {}
+        const contacts = loadContacts();
+        connections.forEach(c => { if (contacts[c.peer]) { try { c.send({ type: 'profile', name: myProfile.name, avatar: myProfile.avatarB64, textStatus: myProfile.statusText, statusMode: myProfile.statusMode }); } catch (e) {} } });
+    }
     function hamaNotifyMsg(pid, name, raw, data) {
         try { window.HamaOS.notify({ kind: 'message', key: String(data.msgId || Date.now()), peer: pid, name: String(name || ''), text: hamaPlain(raw, data.kind), avatar: safeAvatar(peerAvatars[pid]) || '' }); } catch (e) {}
     }
@@ -4263,7 +4302,11 @@
         else if (a.action === 'decline') { if (ringing) rejectCall(); }
         // Aramayı mesajla reddet (telefondaki gibi): önce mesaj, sonra arama kapanır
         else if (a.action === 'decline-msg') { sendTextTo(pid, a.text).finally(() => { if (call && call.dir === 'in' && !call.answered && call.peerId === pid) rejectCall(); }); }
+        else if (a.action === 'contacts') hamaContacts();
+        else if (a.action === 'share') hamaShare(pid, a);
+        else if (a.action === 'status') hamaStatus(a.mode);
     });
+    if (window.HamaOS) { try { window.HamaOS.notify({ kind: 'ready' }); } catch (e) {} hamaUnreadSoon(); }
 
     window.addEventListener('beforeunload', () => { if (call) { try { sendCallSignal(call.peerId, { type: 'cancel_call', reason: 'hangup' }); } catch (e) {} } });
     /* ================= end calls ================= */
