@@ -68,6 +68,19 @@
         body.hama-tint .share-av, body.hama-tint .recent-av, body.hama-tint .rail-av, body.hama-tint .user-corner-avatar, body.hama-tint .avatar-sq { background-color: #444; }
         body.hama-tint.light-theme .tile:not(.tile-add) .tile-initial, body.hama-tint.light-theme .archived-list-item .initial { background-color: #f0f0f0; }
         body.hama-tint.light-theme .share-av, body.hama-tint.light-theme .recent-av, body.hama-tint.light-theme .rail-av, body.hama-tint.light-theme .user-corner-avatar, body.hama-tint.light-theme .avatar-sq { background-color: #ccc; }
+        body.hama-tint .msg.local { background: color-mix(in srgb, var(--hama-acc) 30%, #262626); color: #f4f4f4; }
+        body.hama-tint.light-theme .msg.local { background: var(--hama-acc); color: var(--hama-acc-fg); }
+        body.hama-tint.light-theme .msg.local .msg-meta { color: color-mix(in srgb, var(--hama-acc-fg) 75%, transparent); }
+        body.hama-tint input:checked + .slider { background-color: var(--hama-acc); border-color: var(--hama-acc); }
+        body.hama-tint input:checked + .slider:before { background-color: var(--hama-acc-fg); }
+        body.hama-tint .btn-primary { background: var(--hama-acc); color: var(--hama-acc-fg); }
+        body.hama-tint .tile-sub { color: var(--hama-acc); }
+        body.hama-tint.light-theme .tile-sub { color: color-mix(in srgb, var(--hama-acc) 55%, #fff); }
+        body.hama-tint .rail-badge, body.hama-tint .recent-total, body.hama-tint .recent-badge { background: var(--hama-acc); color: var(--hama-acc-fg); }
+        body.hama-tint .toast.message { border-left-color: var(--hama-acc); }
+        body.hama-tint .rail-btn.on { color: var(--hama-acc); }
+        body.hama-tint .chat-header { border-bottom-color: color-mix(in srgb, var(--hama-acc) 30%, var(--grid-light)); }
+        body.hama-tint ::selection { background: color-mix(in srgb, var(--hama-acc) 40%, transparent); }
         body.hama-tint .rx-badge.mine { background: color-mix(in srgb, var(--hama-acc) 18%, transparent); }
 
         /* WhatsApp archive */
