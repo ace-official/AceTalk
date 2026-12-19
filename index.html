@@ -70,6 +70,44 @@
         body.hama-tint.light-theme .share-av, body.hama-tint.light-theme .recent-av, body.hama-tint.light-theme .rail-av, body.hama-tint.light-theme .user-corner-avatar, body.hama-tint.light-theme .avatar-sq { background-color: #ccc; }
         body.hama-tint .rx-badge.mine { background: color-mix(in srgb, var(--hama-acc) 18%, transparent); }
 
+        /* WhatsApp archive */
+        .wa-modal .modal-box { width: 400px; }
+        .wa-sub { font-size: 13px; color: var(--label-color); margin: 0 0 14px; line-height: 1.45; }
+        .wa-who { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .wa-who.nudge { animation: waNudge .3s; }
+        @keyframes waNudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .wa-pick { background: var(--grid-accent); color: var(--text-black); border: 1px solid var(--grid-dark); padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .wa-pick.on { border-color: var(--skype-blue); box-shadow: inset 0 0 0 1px var(--skype-blue); }
+        .wa-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--label-color); margin-bottom: 6px; text-transform: uppercase; }
+        .wa-acts { display: flex; gap: 10px; }
+        .wa-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 50vh; overflow: auto; }
+        .wa-empty { padding: 16px; background: var(--grid-accent); color: var(--label-color); font-size: 14px; }
+        .wa-row { display: flex; align-items: stretch; background: var(--grid-accent); }
+        .wa-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: none; border: 0; color: var(--text-black); text-align: left; cursor: pointer; font: inherit; }
+        .wa-open:hover { background: var(--grid-light); }
+        .wa-del { flex: none; width: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--label-color); cursor: pointer; }
+        .wa-del:hover { color: var(--sos-red); }
+        .wa-av { width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--grid-dark); color: #fff; font-weight: 700; font-size: 18px; }
+        .wa-tt { min-width: 0; display: flex; flex-direction: column; }
+        .wa-tt b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wa-tt small { font-size: 12px; color: var(--label-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wa-setbtn { width: 100%; margin-bottom: 15px; }
+        #wa-view { position: fixed; inset: 0; z-index: 90000; background: var(--bg-base); color: var(--text-black); display: flex; flex-direction: column; }
+        .wa-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bar-gray); border-bottom: 1px solid var(--grid-light); }
+        .wa-back { width: 40px; height: 40px; display: grid; place-items: center; background: none; border: 0; color: var(--text-black); cursor: pointer; }
+        .wa-back:hover { color: var(--skype-blue); }
+        .wa-body { flex: 1; overflow-y: auto; padding: 20px 30px; display: flex; flex-direction: column; gap: 10px; }
+        .wa-day { align-self: center; font-size: 12px; font-weight: 700; color: var(--label-color); background: var(--grid-accent); padding: 5px 12px; margin: 8px 0; }
+        .wa-msg { animation: none; }
+        .wa-from { font-size: 12px; font-weight: 700; color: var(--skype-blue); margin-bottom: 4px; }
+        .wa-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .wa-omit { font-size: 13px; font-style: italic; opacity: .7; }
+        .wa-media img, .wa-media video { display: block; max-width: min(320px, 100%); max-height: 360px; margin-bottom: 6px; }
+        .wa-media audio { display: block; width: 260px; max-width: 100%; margin-bottom: 6px; }
+        .wa-file { color: inherit; font-weight: 700; word-break: break-all; }
+        .wa-more { align-self: center; background: var(--grid-accent); color: var(--text-black); border: 1px solid var(--grid-dark); padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+        @media (max-width: 600px) { .wa-body { padding: 14px; } .wa-modal .modal-box { width: 92%; } }
+
         * { box-sizing: border-box; font-family: 'Ubuntu', sans-serif; border-radius: 0 !important; margin: 0; padding: 0; scrollbar-width: none; }
         ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
@@ -4326,6 +4364,7 @@
         else if (a.action === 'share') hamaShare(pid, a);
         else if (a.action === 'status') hamaStatus(a.mode);
         else if (a.action === 'theme') hamaTheme(a);
+        else if (a.action === 'wa-import') { if (window.hamaWaImport) window.hamaWaImport(a.name, a.data, a.error); }
         else if (a.action === 'dock') { hamaDocked = !!a.on; if (hamaDocked && screenerActive) closeAceScreener(); }
     });
     if (window.HamaOS) { try { window.HamaOS.notify({ kind: 'ready' }); } catch (e) {} hamaUnreadSoon(); }
@@ -4470,6 +4509,292 @@
         window.addEventListener('pagehide', () => { connections.forEach(c => { try { if (c._rawSend) c._rawSend({ type: 'bye' }); } catch (e) {} }); });
     })();
     /* ================= end sounds and online status ================= */
+    /* ================= WhatsApp archive import =================
+       Reads the file WhatsApp makes with "Export chat" (a .zip with the chat .txt and media, or the .txt alone).
+       Everything stays on this device, in IndexedDB. Imported chats are read-only. */
+    (function () {
+        const TX = {
+            en: { importBtn: 'Import from WhatsApp', archives: 'WhatsApp archives', none: 'No WhatsApp chats imported yet.', howTo: 'In WhatsApp, open a chat, tap the menu, choose "Export chat" and pick the .zip file here.',
+                  reading: 'Reading the WhatsApp file…', saving: 'Saving the chat…', done: 'WhatsApp chat imported', doneDesc: '{n} messages', bad: 'This is not a WhatsApp chat file', badDesc: 'Choose the .zip or .txt file made with "Export chat".',
+                  zip64: 'This file is too large to read', failed: 'The chat could not be imported', whoAmI: 'Which one is you?', whoAmIDesc: 'Your messages will show on the right.', noneOfThem: 'None of them',
+                  link: 'Show with an AceTalk contact', noLink: 'Do not link', importNow: 'Import', cancel: 'Cancel', readOnly: 'WhatsApp archive · read only', older: 'Show older messages',
+                  del: 'Delete', delConfirm: 'Delete this WhatsApp archive? This cannot be undone.', history: 'WhatsApp history', omitted: 'Media not included', msgs: 'messages', back: 'Back', file: 'File' },
+            tr: { importBtn: "WhatsApp'tan aktar", archives: 'WhatsApp arşivleri', none: 'Henüz WhatsApp sohbeti aktarılmadı.', howTo: 'WhatsApp\'ta bir sohbeti aç, menüden "Sohbeti dışa aktar"ı seç ve oluşan .zip dosyasını burada seç.',
+                  reading: 'WhatsApp dosyası okunuyor…', saving: 'Sohbet kaydediliyor…', done: 'WhatsApp sohbeti aktarıldı', doneDesc: '{n} mesaj', bad: 'Bu bir WhatsApp sohbet dosyası değil', badDesc: '"Sohbeti dışa aktar" ile oluşan .zip ya da .txt dosyasını seç.',
+                  zip64: 'Bu dosya okunamayacak kadar büyük', failed: 'Sohbet aktarılamadı', whoAmI: 'Bunlardan hangisi sensin?', whoAmIDesc: 'Senin mesajların sağda görünür.', noneOfThem: 'Hiçbiri',
+                  link: 'Bir AceTalk kişisiyle göster', noLink: 'Bağlama', importNow: 'Aktar', cancel: 'Vazgeç', readOnly: 'WhatsApp arşivi · sadece okunur', older: 'Daha eski mesajları göster',
+                  del: 'Sil', delConfirm: 'Bu WhatsApp arşivi silinsin mi? Bu geri alınamaz.', history: 'WhatsApp geçmişi', omitted: 'Medya dahil edilmedi', msgs: 'mesaj', back: 'Geri', file: 'Dosya' }
+        };
+        const tx = k => { const L = typeof currentLang !== 'undefined' ? currentLang : 'en'; return (TX[L] || TX.en)[k] || TX.en[k] || k; };
+        const MAX_MEDIA = 3000;
+
+        /* ---------- storage ---------- */
+        let dbP = null;
+        const rq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        function db() {
+            if (!dbP) dbP = new Promise((res, rej) => {
+                const r = indexedDB.open('acetalk_wa', 1);
+                r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('chats')) d.createObjectStore('chats', { keyPath: 'id' }); if (!d.objectStoreNames.contains('media')) d.createObjectStore('media', { keyPath: 'key' }); };
+                r.onsuccess = () => res(r.result); r.onerror = () => { dbP = null; rej(r.error); };
+            });
+            return dbP;
+        }
+        const store = async (name, mode) => (await db()).transaction(name, mode || 'readonly').objectStore(name);
+        const allChats = async () => { try { return await rq((await store('chats')).getAll()); } catch (e) { return []; } };
+        const getChat = async id => rq((await store('chats')).get(id));
+        const getMedia = async key => rq((await store('media')).get(key));
+        let links = {};   // AceTalk contact -> archive ids
+        async function refreshLinks() {
+            const l = {}; (await allChats()).forEach(c => { if (c.peer) (l[c.peer] = l[c.peer] || []).push(c.id); }); links = l;
+            const lbl = document.getElementById('wa-archives-btn'); if (lbl) { const n = (await allChats()).length; lbl.textContent = tx('archives') + (n ? ' (' + n + ')' : ''); }
+        }
+
+        /* ---------- zip ---------- */
+        async function unzip(buf) {
+            const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+            let e = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) { if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; } }
+            if (e < 0) throw new Error('nozip');
+            const count = dv.getUint16(e + 10, true), cdOff = dv.getUint32(e + 16, true);
+            if (cdOff === 0xffffffff || count === 0xffff) throw new Error('zip64');
+            const dec = new TextDecoder('utf-8'), out = []; let p = cdOff;
+            for (let i = 0; i < count; i++) {
+                if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error('nozip');
+                const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), size = dv.getUint32(p + 24, true);
+                const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+                if (csize === 0xffffffff || lo === 0xffffffff) throw new Error('zip64');
+                const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+                if (name.endsWith('/')) continue;
+                out.push({ name, base: name.split('/').pop(), size, read: async () => {
+                    if (lo + 30 > u8.length) throw new Error('nozip');
+                    const s = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u8.subarray(s, s + csize);
+                    if (method === 0) return raw;
+                    if (method !== 8) throw new Error('method');
+                    const ds = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                    return new Uint8Array(await new Response(ds).arrayBuffer());
+                } });
+            }
+            return out;
+        }
+
+        /* ---------- WhatsApp text ---------- */
+        const BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+        const HEAD = /^\[?(\d{1,4})([./-])(\d{1,2})\2(\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([AaPp]\.?\s?[Mm]\.?|ÖÖ|ÖS|öö|ös)?\]?\s*(?:[-–]\s+)?(.*)$/;
+        const SENDER = /^([^:\n]{1,80}?):\s([\s\S]*)$/;
+        const OMIT = /^<?(?:media omitted|medya dahil edilmedi|medya atlandı|image omitted|video omitted|audio omitted|sticker omitted|document omitted|gif omitted|görüntü dahil edilmedi|video dahil edilmedi|ses dahil edilmedi|çıkartma dahil edilmedi|belge dahil edilmedi|<[^>]*(?:omitted|dahil edilmedi)[^>]*>)>?$/i;
+        function parse(text, files) {
+            const lines = text.replace(/\r\n?/g, '\n').split('\n'), raw = [];
+            let cur = null;
+            for (let ln of lines) {
+                const l = ln.replace(BIDI, '');
+                const m = HEAD.exec(l);
+                if (m && m[9] !== undefined) {
+                    const s = SENDER.exec(m[9]);
+                    cur = { a: +m[1], b: +m[3], c: +m[4], la: m[1].length, h: +m[5], mi: +m[6], se: +(m[7] || 0), ap: m[8] || '', sep: m[2], from: s ? s[1].trim() : null, text: s ? s[2] : m[9] };
+                    raw.push(cur);
+                } else if (cur) cur.text += '\n' + l;
+            }
+            if (!raw.length) return null;
+            // day/month order: decided by the numbers that cannot be a month
+            let order = 'dmy';
+            if (raw.some(r => r.la === 4)) order = 'ymd';
+            else if (raw.some(r => r.a > 12)) order = 'dmy';
+            else if (raw.some(r => r.b > 12)) order = 'mdy';
+            else if (raw[0].sep === '/' && raw.some(r => r.ap)) order = 'mdy';
+            const msgs = [], senders = {};
+            for (const r of raw) {
+                if (!r.from) continue;   // system lines (encryption notice, someone joined…)
+                let y, mo, d; if (order === 'ymd') { y = r.a; mo = r.b; d = r.c; } else if (order === 'mdy') { mo = r.a; d = r.b; y = r.c; } else { d = r.a; mo = r.b; y = r.c; }
+                if (y < 100) y += 2000;
+                let h = r.h; const ap = r.ap.toLowerCase().replace(/[.\s]/g, '');
+                if ((ap === 'pm' || ap === 'ös') && h < 12) h += 12; if ((ap === 'am' || ap === 'öö') && h === 12) h = 0;
+                const t = new Date(y, mo - 1, d, h, r.mi, r.se).getTime();
+                if (!isFinite(t)) continue;
+                let body = r.text.replace(/\s+$/, ''), media = null, omitted = false;
+                const first = body.split('\n')[0].trim();
+                const ios = /<[^<>:]{0,40}:\s*([^<>]+?\.[A-Za-z0-9]{2,5})>/.exec(first), and = /^(.+?\.[A-Za-z0-9]{2,5})\s+\([^)]{1,40}\)$/.exec(first);
+                const fname = ios ? ios[1].trim() : and ? and[1].trim() : (files.has(first) ? first : null);
+                if (fname && files.has(fname)) { media = fname; body = body.split('\n').slice(1).join('\n').trim(); }
+                else if (OMIT.test(first) || (ios && fname) || (and && /(attach|ekli|eklendi|dosya|adjunto|anhang|angeh|joint|allegat|прикреп|附件|添付)/i.test(first))) { omitted = true; body = body.split('\n').slice(1).join('\n').trim(); }
+                senders[r.from] = (senders[r.from] || 0) + 1;
+                msgs.push({ f: r.from, t, x: body.slice(0, 20000), m: media, o: omitted || undefined });
+            }
+            return msgs.length ? { msgs, senders } : null;
+        }
+        function titleOf(fileName, senders, me) {
+            let n = String(fileName || '').replace(/\.(zip|txt)$/i, '').replace(/^WhatsApp\s+(Chat|Sohbeti|Sohbet|Chat with|Unterhaltung mit|Chat de|Discussion avec|Чат с)\s*(with|ile|-|–)?\s*/i, '').trim();
+            if (!n || /^_?chat$/i.test(n)) n = Object.keys(senders).filter(s => s !== me).sort((a, b) => senders[b] - senders[a])[0] || 'WhatsApp';
+            return n.slice(0, 80);
+        }
+        const mimeOf = n => { const e = (n.split('.').pop() || '').toLowerCase(); return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', '3gp': 'video/3gpp', mov: 'video/quicktime', opus: 'audio/ogg', ogg: 'audio/ogg', m4a: 'audio/mp4', mp3: 'audio/mpeg', aac: 'audio/aac', pdf: 'application/pdf', vcf: 'text/vcard' })[e] || 'application/octet-stream'; };
+
+        /* ---------- import flow ---------- */
+        function modal(html) {
+            const o = document.createElement('div'); o.className = 'modal-overlay wa-modal'; o.style.display = 'flex';
+            o.innerHTML = '<div class="modal-box">' + html + '</div>'; document.body.appendChild(o);
+            o.addEventListener('click', e => { if (e.target === o) o.remove(); });
+            return o;
+        }
+        function ask(senders, title) {
+            return new Promise(res => {
+                const names = Object.keys(senders).sort((a, b) => senders[b] - senders[a]).slice(0, 12);
+                const contacts = loadContacts(), ids = Object.keys(contacts).filter(id => id !== 'ace_test');
+                const guess = ids.find(id => ((contacts[id].name || '') + '').toLowerCase() === title.toLowerCase()) || '';
+                const o = modal(`<div class="modal-title">${esc(tx('whoAmI'))}</div><p class="wa-sub">${esc(tx('whoAmIDesc'))}</p><div class="wa-who"></div>
+                    <label class="wa-lbl">${esc(tx('link'))}</label><select class="modal-input wa-link"><option value="">${esc(tx('noLink'))}</option>${ids.map(id => `<option value="${esc(id)}"${id === guess ? ' selected' : ''}>${esc(contacts[id].name || peerIdToName(id))}</option>`).join('')}</select>
+                    <div class="wa-acts"><button type="button" class="btn-cancel wa-x">${esc(tx('cancel'))}</button><button type="button" class="btn-primary wa-go">${esc(tx('importNow'))}</button></div>`);
+                const who = o.querySelector('.wa-who'); let me = names.length === 2 ? null : '';
+                [...names, ''].forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-pick'; b.textContent = n || tx('noneOfThem'); b.onclick = () => { me = n; who.querySelectorAll('.wa-pick').forEach(x => x.classList.toggle('on', x === b)); }; who.appendChild(b); });
+                const done = v => { o.remove(); res(v); };
+                o.querySelector('.wa-x').onclick = () => done(null);
+                o.querySelector('.wa-go').onclick = () => { if (me === null) { who.classList.remove('nudge'); void who.offsetWidth; who.classList.add('nudge'); return; } done({ me, peer: o.querySelector('.wa-link').value }); };
+                const obs = new MutationObserver(() => { if (!o.isConnected) { obs.disconnect(); res(null); } }); obs.observe(document.body, { childList: true });
+            });
+        }
+        let busy = false;
+        async function importData(fileName, buf) {
+            if (busy) return; busy = true;
+            try {
+                showToast(tx('reading'), '', 'info', 2500);
+                let text = null, entries = [];
+                const u8 = new Uint8Array(buf);
+                if (u8.length > 4 && u8[0] === 0x50 && u8[1] === 0x4b) {
+                    entries = await unzip(u8);
+                    const txt = entries.filter(e => /\.txt$/i.test(e.name)).sort((a, b) => (/(_chat|whatsapp)/i.test(b.base) ? 1 : 0) - (/(_chat|whatsapp)/i.test(a.base) ? 1 : 0) || b.size - a.size)[0];
+                    if (txt) text = new TextDecoder('utf-8').decode(await txt.read());
+                } else text = new TextDecoder('utf-8').decode(u8);
+                const files = new Map(entries.filter(e => !/\.txt$/i.test(e.name)).map(e => [e.base, e]));
+                const parsed = text && parse(text, files);
+                if (!parsed) { showToast(tx('bad'), tx('badDesc'), 'error'); return; }
+                const guessTitle = titleOf(fileName, parsed.senders, '');
+                const ans = await ask(parsed.senders, guessTitle); if (!ans) return;
+                showToast(tx('saving'), '', 'info', 2500);
+                const id = 'wa_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+                const used = [...new Set(parsed.msgs.filter(m => m.m).map(m => m.m))].slice(0, MAX_MEDIA);
+                for (const n of used) {
+                    let data; try { data = await files.get(n).read(); } catch (e) { continue; }
+                    const s = await store('media', 'readwrite'); await rq(s.put({ key: id + '/' + n, blob: new Blob([data], { type: mimeOf(n) }) }));
+                }
+                const usedSet = new Set(used); parsed.msgs.forEach(m => { if (m.m && !usedSet.has(m.m)) { m.m = null; m.o = true; } });
+                const chat = { id, title: titleOf(fileName, parsed.senders, ans.me), me: ans.me, peer: ans.peer || '', imported: Date.now(), count: parsed.msgs.length, group: Object.keys(parsed.senders).length > 2,
+                    first: parsed.msgs[0].t, last: parsed.msgs[parsed.msgs.length - 1].t, msgs: parsed.msgs };
+                await rq((await store('chats', 'readwrite')).put(chat));
+                await refreshLinks();
+                showToast(tx('done'), tx('doneDesc').replace('{n}', chat.count), 'success');
+                openViewer(id);
+            } catch (e) {
+                showToast(e && e.message === 'zip64' ? tx('zip64') : tx('failed'), e && e.message === 'nozip' ? tx('badDesc') : '', 'error');
+            } finally { busy = false; }
+        }
+
+        /* ---------- archive list ---------- */
+        const fmtDay = t => new Date(t).toLocaleDateString(typeof currentLang !== 'undefined' ? currentLang : 'en', { day: 'numeric', month: 'long', year: 'numeric' });
+        const fmtTime = t => new Date(t).toLocaleTimeString(typeof currentLang !== 'undefined' ? currentLang : 'en', { hour: '2-digit', minute: '2-digit' });
+        async function openList() {
+            const chats = (await allChats()).sort((a, b) => b.last - a.last);
+            const o = modal(`<div class="modal-title">${esc(tx('archives'))}</div><div class="wa-list"></div><p class="wa-sub">${esc(tx('howTo'))}</p>
+                <div class="wa-acts"><button type="button" class="btn-cancel wa-x">${esc(tx('back'))}</button><button type="button" class="btn-primary wa-imp">${esc(tx('importBtn'))}</button></div>`);
+            const list = o.querySelector('.wa-list');
+            if (!chats.length) { const p = document.createElement('div'); p.className = 'wa-empty'; p.textContent = tx('none'); list.appendChild(p); }
+            chats.forEach(c => {
+                const row = document.createElement('div'); row.className = 'wa-row';
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'wa-open';
+                const av = document.createElement('span'); av.className = 'wa-av'; av.textContent = (c.title || '?').charAt(0).toUpperCase();
+                const tt = document.createElement('span'); tt.className = 'wa-tt'; const n = document.createElement('b'); n.textContent = c.title; const s = document.createElement('small'); s.textContent = c.count + ' ' + tx('msgs') + ' · ' + fmtDay(c.first) + ' – ' + fmtDay(c.last); tt.append(n, s);
+                b.append(av, tt); b.onclick = () => { o.remove(); openViewer(c.id); };
+                const d = document.createElement('button'); d.type = 'button'; d.className = 'wa-del'; d.title = tx('del'); d.setAttribute('aria-label', tx('del'));
+                d.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+                d.onclick = async () => { if (!confirm(tx('delConfirm'))) return; await removeChat(c.id); row.remove(); };
+                row.append(b, d); list.appendChild(row);
+            });
+            o.querySelector('.wa-x').onclick = () => o.remove();
+            o.querySelector('.wa-imp').onclick = () => { o.remove(); pickFile(); };
+        }
+        async function removeChat(id) {
+            const c = await getChat(id); if (!c) return;
+            const ms = await store('media', 'readwrite');
+            await rq(ms.delete(IDBKeyRange.bound(id + '/', id + '/\uffff')));
+            await rq((await store('chats', 'readwrite')).delete(id));
+            await refreshLinks();
+        }
+
+        /* ---------- viewer ---------- */
+        const urls = [];
+        async function openViewer(id) {
+            const c = await getChat(id); if (!c) return;
+            closeViewer();
+            const v = document.createElement('div'); v.id = 'wa-view';
+            v.innerHTML = `<div class="wa-head"><button type="button" class="wa-back" aria-label="${esc(tx('back'))}" title="${esc(tx('back'))}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button><span class="wa-av"></span><div class="wa-tt"><b></b><small>${esc(tx('readOnly'))}</small></div></div><div class="wa-body"></div>`;
+            v.querySelector('.wa-av').textContent = (c.title || '?').charAt(0).toUpperCase(); v.querySelector('.wa-tt b').textContent = c.title;
+            v.querySelector('.wa-back').onclick = closeViewer;
+            document.body.appendChild(v);
+            const body = v.querySelector('.wa-body'); const PAGE = 300; let from = Math.max(0, c.msgs.length - PAGE);
+            const render = (a, b, atTop) => {
+                const frag = document.createDocumentFragment(); let lastDay = '';
+                if (a > 0) { const more = document.createElement('button'); more.type = 'button'; more.className = 'wa-more'; more.textContent = tx('older'); more.onclick = () => { const h = body.scrollHeight; more.remove(); const na = Math.max(0, a - PAGE); const f2 = render(na, a, true); body.insertBefore(f2, body.firstChild); body.scrollTop = body.scrollHeight - h; }; frag.appendChild(more); }
+                for (let i = a; i < b; i++) {
+                    const m = c.msgs[i], day = fmtDay(m.t);
+                    if (day !== lastDay) { lastDay = day; const dd = document.createElement('div'); dd.className = 'wa-day'; dd.textContent = day; frag.appendChild(dd); }
+                    const mine = c.me && m.f === c.me;
+                    const el = document.createElement('div'); el.className = 'msg wa-msg ' + (mine ? 'local' : 'remote');
+                    if (!mine && (c.group || !c.me)) { const n = document.createElement('div'); n.className = 'wa-from'; n.textContent = m.f; el.appendChild(n); }
+                    if (m.m) el.appendChild(mediaEl(c.id, m.m));
+                    if (m.o) { const om = document.createElement('div'); om.className = 'wa-omit'; om.textContent = tx('omitted'); el.appendChild(om); }
+                    if (m.x) { const tdiv = document.createElement('div'); tdiv.className = 'wa-text'; tdiv.textContent = m.x; el.appendChild(tdiv); }
+                    const meta = document.createElement('div'); meta.className = 'msg-meta'; meta.textContent = fmtTime(m.t); el.appendChild(meta);
+                    frag.appendChild(el);
+                }
+                return frag;
+            };
+            body.appendChild(render(from, c.msgs.length));
+            body.scrollTop = body.scrollHeight;
+            document.addEventListener('keydown', escKey);
+        }
+        function mediaEl(id, name) {
+            const box = document.createElement('div'); box.className = 'wa-media';
+            const type = mimeOf(name);
+            getMedia(id + '/' + name).then(r => {
+                if (!r || !r.blob) { box.textContent = tx('omitted'); return; }
+                const u = URL.createObjectURL(r.blob); urls.push(u);
+                let el;
+                if (type.startsWith('image/')) { el = document.createElement('img'); el.alt = ''; el.loading = 'lazy'; }
+                else if (type.startsWith('video/')) { el = document.createElement('video'); el.controls = true; el.preload = 'metadata'; }
+                else if (type.startsWith('audio/')) { el = document.createElement('audio'); el.controls = true; el.preload = 'none'; }
+                else { el = document.createElement('a'); el.href = u; el.download = name; el.className = 'wa-file'; el.textContent = tx('file') + ': ' + name; box.appendChild(el); return; }
+                el.src = u; box.appendChild(el);
+            }).catch(() => { box.textContent = tx('omitted'); });
+            return box;
+        }
+        function escKey(e) { if (e.key === 'Escape') closeViewer(); }
+        function closeViewer() { const v = document.getElementById('wa-view'); if (v) v.remove(); urls.splice(0).forEach(u => URL.revokeObjectURL(u)); document.removeEventListener('keydown', escKey); }
+
+        /* ---------- entry points ---------- */
+        const input = document.createElement('input'); input.type = 'file'; input.accept = '.zip,.txt,application/zip,text/plain'; input.style.display = 'none'; document.body.appendChild(input);
+        input.addEventListener('change', async () => { const f = input.files && input.files[0]; input.value = ''; if (!f) return; try { await importData(f.name, await f.arrayBuffer()); } catch (e) { showToast(tx('failed'), '', 'error'); } });
+        function pickFile() { input.click(); }
+        function addButtons() {
+            const anchor = document.getElementById('move-acc-btn'); if (!anchor || document.getElementById('wa-import-btn')) return;
+            const imp = document.createElement('button'); imp.type = 'button'; imp.className = 'btn-cancel wa-setbtn'; imp.id = 'wa-import-btn'; imp.onclick = pickFile;
+            const arc = document.createElement('button'); arc.type = 'button'; arc.className = 'btn-cancel wa-setbtn'; arc.id = 'wa-archives-btn'; arc.onclick = () => { const sm = document.getElementById('settings-modal'); if (sm) sm.style.display = 'none'; openList(); };
+            anchor.parentNode.insertBefore(imp, anchor); anchor.parentNode.insertBefore(arc, anchor);
+            const menu = document.getElementById('chat-options-menu');
+            if (menu) { const it = document.createElement('div'); it.className = 'ctx-item'; it.id = 'wa-history-item'; it.style.display = 'none';
+                it.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><polyline points="12 7 12 12 15 14"></polyline></svg><span></span>';
+                it.onclick = () => { menu.style.display = 'none'; const ids = links[activePeerId] || []; if (ids.length === 1) openViewer(ids[0]); else openList(); };
+                menu.insertBefore(it, menu.firstChild); }
+            labels();
+        }
+        function labels() {
+            const a = document.getElementById('wa-import-btn'); if (a) a.textContent = tx('importBtn');
+            const h = document.querySelector('#wa-history-item span'); if (h) h.textContent = tx('history');
+            refreshLinks();
+        }
+        addButtons();
+        if (typeof window.changeLanguage === 'function') { const prev = window.changeLanguage; window.changeLanguage = function () { const r = prev.apply(this, arguments); try { labels(); } catch (e) {} return r; }; }
+        if (typeof window.toggleChatOptions === 'function') { const prev = window.toggleChatOptions; window.toggleChatOptions = function () { const it = document.getElementById('wa-history-item'); if (it) it.style.display = (links[activePeerId] || []).length ? '' : 'none'; return prev.apply(this, arguments); }; }
+        window.hamaWaImport = (name, data, err) => { if (err || !data) { showToast(tx(err === 'big' ? 'zip64' : 'failed'), '', 'error'); return; } openSettingsClose(); importData(String(name || ''), data); };
+        function openSettingsClose() { const sm = document.getElementById('settings-modal'); if (sm) sm.style.display = 'none'; }
+    })();
+    /* ================= end WhatsApp archive import ================= */
 </script>
 </body>
 </html>
