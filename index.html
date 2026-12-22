@@ -168,6 +168,10 @@
         .bloom-note-ok { flex: none; background: var(--grid-dark); color: #fff; border: 0; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
         @keyframes bloomUp { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translate(-50%, 0); } }
         @media (max-width: 520px) { #bloom-note { flex-wrap: wrap; gap: 10px 14px; padding: 16px; } .bloom-note-tx { flex-basis: calc(100% - 50px); font-size: 15px; } .bloom-note-ok { margin-left: auto; } }
+        .bloom-2 > .bloom.frost { right: 9px; }   /* 🌸 and ❄️ together: the snowflake sits just left of the flower */
+        .tile.bloom-2 > .bloom.frost { right: 30px; }
+        .rail-av.bloom-2 > .bloom.frost, .recent-av.bloom-2 > .bloom.frost { right: 6px; }
+        #bloom-note.frost-note { border-left-color: #8fd3ff; }
         body.bloom-open #toast-container { bottom: 150px; }   /* toasts move up while the note is open */
         @media (max-width: 768px) { #bloom-note { bottom: calc(70px + env(safe-area-inset-bottom)); } body.bloom-open #toast-container { bottom: calc(250px + env(safe-area-inset-bottom)); } }
         .avatar-badge { position: absolute; bottom: -4px; right: -4px; display: flex; z-index: 5; background: transparent; border-radius: 50% !important; }
@@ -1321,7 +1325,7 @@
     const cleanBloom = v => { v = +v; return Number.isFinite(v) && v > Date.now() && v < Date.now() + 8 * 864e5 ? v : 0; };   // 🌸 ends within a week
     function cleanProfile(p) {
         if (!p || typeof p !== 'object') return { name: '', textStatus: '', statusMode: 'online', avatar: null };
-        return { name: cleanText(p.name, 40), textStatus: cleanText(p.textStatus, 140), statusMode: STATUS_MODES.includes(p.statusMode) ? p.statusMode : 'online', avatar: safeAvatar(p.avatar), statuses: cleanStatuses(p.statuses), bloom: cleanBloom(p.bloom) };
+        return { name: cleanText(p.name, 40), textStatus: cleanText(p.textStatus, 140), statusMode: STATUS_MODES.includes(p.statusMode) ? p.statusMode : 'online', avatar: safeAvatar(p.avatar), statuses: cleanStatuses(p.statuses), bloom: cleanBloom(p.bloom), frost: cleanBloom(p.frost) };
     }
     function cleanEncBody(b) {
         if (typeof b === 'string') return b.slice(0, 80e6);
@@ -1336,7 +1340,7 @@
         if ('name' in p) out.name = cleanText(p.name, 40);
         switch (p.type) {
             case 'connection_request': case 'request_accepted': out.profile = cleanProfile(p.profile); break;
-            case 'profile': { const c = cleanProfile(p); out.name = c.name; out.textStatus = c.textStatus; out.statusMode = c.statusMode; out.avatar = c.avatar; out.statuses = c.statuses; out.bloom = c.bloom; break; }
+            case 'profile': { const c = cleanProfile(p); out.name = c.name; out.textStatus = c.textStatus; out.statusMode = c.statusMode; out.avatar = c.avatar; out.statuses = c.statuses; out.bloom = c.bloom; out.frost = c.frost; break; }
             case 'text_status': out.text = cleanText(p.text, 140); out.textStatus = cleanText(p.textStatus, 140); out.statuses = cleanStatuses(p.statuses); break;
             case 'msg': case 'edit': { const b = cleanEncBody(p.body); if (b === null) return null; out.body = b; out.isEncrypted = !!p.isEncrypted; out.kind = p.kind === 'html' ? 'html' : 'text'; if (!out.msgId) return null; break; }
             case 'delete': case 'seen': case 'delivered': if (!out.msgId) return null; break;
@@ -2850,7 +2854,7 @@
         });
     })();
     /* ================= end QR codes ================= */
-    /* ================= AceTalk 3.4 Dahlia: 🌸 for people who lived through the earlier Dahlia builds ================= */
+    /* ================= AceTalk 3.4 Dahlia: 🌸 for people who lived through the earlier Dahlia builds, ❄️ for New Year ================= */
     (() => {
         const VERSION = '3.4-dahlia-u4', WEEK = 7 * 864e5;
         const TIP = 'Escaped from bug hell';
@@ -2860,45 +2864,66 @@
         // Earlier builds never wrote their version anywhere. So an account that is already here when this
         // build first opens, with no version mark, was made with an earlier AceTalk. A new sign-up gets no flower.
         if (get('acetalk_version') !== VERSION) {
-            if (!get('acetalk_version') && get('ace_myProfile')) { set('ace_bloom_until', String(Date.now() + WEEK)); set('ace_bloom_note', '1'); }
+            // the 🌸 is no longer given: the Dahlia trouble is weeks behind us. Flowers already given simply run out.
+            try { localStorage.removeItem('ace_bloom_note'); } catch (e) {}
             set('acetalk_version', VERSION);
         }
-        const myBloom = () => { const u = +get('ace_bloom_until') || 0; return u > Date.now() ? u : 0; };
-        const loadPeer = () => { try { return JSON.parse(get('ace_peer_blooms') || '{}') || {}; } catch (e) { return {}; } };
-        const peerBloom = pid => { const u = +loadPeer()[pid] || 0; return u > Date.now() ? u : 0; };
-        function setPeerBloom(pid, until) {
-            const all = loadPeer(), now = Date.now(); Object.keys(all).forEach(k => { if (!(all[k] > now)) delete all[k]; });
+        // ❄️ winter: everyone who opens AceTalk around New Year (15 Dec – 15 Jan) gets a snowflake for a week, once a season
+        const FROST_NOTE = "Ho hoo, it's the new year, huh? There seems to be something next to your profile, I wonder what it is?";
+        const season = () => { const d = new Date(), m = d.getMonth(), day = d.getDate(); return m === 11 && day >= 15 ? d.getFullYear() + 1 : m === 0 && day <= 15 ? d.getFullYear() : 0; };
+        const frostTip = until => { const d = new Date(+until); return 'Happy New Year ' + (d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear()) + '!'; };
+        function grantFrost() {
+            const sy = season(); if (!sy || !get('ace_myProfile') || get('ace_frost_season') === String(sy)) return;
+            set('ace_frost_season', String(sy)); set('ace_frost_until', String(Date.now() + WEEK)); set('ace_frost_note', '1');
+        }
+        grantFrost();
+
+        const mine = key => () => { const u = +get(key) || 0; return u > Date.now() ? u : 0; };
+        const myBloom = mine('ace_bloom_until'), myFrost = mine('ace_frost_until');
+        const loadPeer = store => { try { return JSON.parse(get(store) || '{}') || {}; } catch (e) { return {}; } };
+        const peerOf = store => pid => { const u = +loadPeer(store)[pid] || 0; return u > Date.now() ? u : 0; };
+        const peerBloom = peerOf('ace_peer_blooms'), peerFrost = peerOf('ace_peer_frosts');
+        function setPeer(store, pid, until) {
+            const all = loadPeer(store), now = Date.now(); Object.keys(all).forEach(k => { if (!(all[k] > now)) delete all[k]; });
             if ((all[pid] || 0) === (until || 0)) return false;
             if (until) all[pid] = until; else delete all[pid];
-            set('ace_peer_blooms', JSON.stringify(all)); return true;
+            set(store, JSON.stringify(all)); return true;
         }
 
         // outgoing: profile packets carry when my flower ends (older versions ignore the extra field)
         const prevDecorate = window.__decoratePacket;
         window.__decoratePacket = pk => {
-            pk = prevDecorate ? prevDecorate(pk) : pk; const b = myBloom(); if (!b || !pk || typeof pk !== 'object') return pk;
-            if (pk.type === 'profile') return { ...pk, bloom: b };
-            if ((pk.type === 'connection_request' || pk.type === 'request_accepted') && pk.profile) return { ...pk, profile: { ...pk.profile, bloom: b } };
+            pk = prevDecorate ? prevDecorate(pk) : pk; if (!pk || typeof pk !== 'object') return pk;
+            const add = {}, b = myBloom(), f = myFrost(); if (b) add.bloom = b; if (f) add.frost = f; if (!b && !f) return pk;
+            if (pk.type === 'profile') return { ...pk, ...add };
+            if ((pk.type === 'connection_request' || pk.type === 'request_accepted') && pk.profile) return { ...pk, profile: { ...pk.profile, ...add } };
             return pk;
         };
         // incoming: no bloom field (or an older AceTalk) means no flower
         (window.__packetHooks = window.__packetHooks || []).push((pid, pk) => {
-            let b;
-            if (pk.type === 'profile') b = pk.bloom; else if ((pk.type === 'request_accepted' || pk.type === 'connection_request') && pk.profile) b = pk.profile.bloom; else return;
-            if (setPeerBloom(pid, b || 0)) paint();
+            let src;
+            if (pk.type === 'profile') src = pk; else if ((pk.type === 'request_accepted' || pk.type === 'connection_request') && pk.profile) src = pk.profile; else return;
+            const c1 = setPeer('ace_peer_blooms', pid, src.bloom || 0), c2 = setPeer('ace_peer_frosts', pid, src.frost || 0);
+            if (c1 || c2) paint();
         });
 
         // drawing: a small flower over the top-right corner of the picture
-        const flower = () => { const s = document.createElement('span'); s.className = 'bloom'; s.textContent = '🌸'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', TIP); s.dataset.tip = TIP; return s; };
-        function mark(host, on) {
-            if (!host) return; const had = host.querySelector(':scope > .bloom');
-            if (on && !had) { host.classList.add('has-bloom'); host.append(flower()); } else if (!on && had) { had.remove(); host.classList.remove('has-bloom'); }
+        const badge = (cls, emoji, tip) => { const s = document.createElement('span'); s.className = cls; s.textContent = emoji; s.setAttribute('role', 'img'); s.setAttribute('aria-label', tip); s.dataset.tip = tip; return s; };
+        // bloom / frost: 0, or when that badge ends. The flower and the snowflake can sit there together.
+        function mark(host, bloom, frost) {
+            if (!host) return;
+            const fl = host.querySelector(':scope > .bloom:not(.frost)'), sn = host.querySelector(':scope > .bloom.frost');
+            if (bloom && !fl) host.append(badge('bloom', '🌸', TIP)); else if (!bloom && fl) fl.remove();
+            const ft = frost ? frostTip(frost) : '';
+            if (frost && !sn) host.append(badge('bloom frost', '❄️', ft)); else if (!frost && sn) sn.remove(); else if (sn && sn.dataset.tip !== ft) { sn.dataset.tip = ft; sn.setAttribute('aria-label', ft); }
+            host.classList.toggle('has-bloom', !!(bloom || frost)); host.classList.toggle('bloom-2', !!(bloom && frost));
         }
         function paint() {
-            mark(document.getElementById('my-display-avatar'), !!myBloom()); mark(document.getElementById('rail-av'), !!myBloom());
-            document.querySelectorAll('#contacts-row .tile[data-pid]').forEach(t => mark(t, !!peerBloom(t.dataset.pid)));
-            document.querySelectorAll('.recent-row[data-pid]').forEach(r => mark(r.querySelector('.recent-av'), !!peerBloom(r.dataset.pid)));
-            mark(document.getElementById('current-chat-avatar'), !!(activePeerId && peerBloom(activePeerId)));
+            const b = myBloom(), f = myFrost();
+            mark(document.getElementById('my-display-avatar'), b, f); mark(document.getElementById('rail-av'), b, f);
+            document.querySelectorAll('#contacts-row .tile[data-pid]').forEach(t => mark(t, peerBloom(t.dataset.pid), peerFrost(t.dataset.pid)));
+            document.querySelectorAll('.recent-row[data-pid]').forEach(r => mark(r.querySelector('.recent-av'), peerBloom(r.dataset.pid), peerFrost(r.dataset.pid)));
+            mark(document.getElementById('current-chat-avatar'), activePeerId ? peerBloom(activePeerId) : 0, activePeerId ? peerFrost(activePeerId) : 0);
         }
         window.paintBlooms = paint;
         ['renderGrid', 'updateProfileUI', 'openChat', 'renderRecentChats', '__railSync'].forEach(fn => {
@@ -2935,20 +2960,24 @@
         window.addEventListener('scroll', hideTip, true);
 
         // the one-time note at the bottom
+        // the one-time notes at the bottom; when both are waiting, the second comes after the first is closed
+        const NOTES = [{ key: 'ace_bloom_note', icon: '🌸', text: NOTE, cls: '' }, { key: 'ace_frost_note', icon: '❄️', text: FROST_NOTE, cls: 'frost-note' }];
         function showNote() {
-            if (get('ace_bloom_note') !== '1' || document.getElementById('bloom-note')) return;
-            const n = document.createElement('div'); n.id = 'bloom-note'; n.setAttribute('role', 'status');
-            const ic = document.createElement('div'); ic.className = 'bloom-note-ic'; ic.textContent = '🌸';
-            const tx = document.createElement('div'); tx.className = 'bloom-note-tx'; tx.textContent = NOTE;
+            if (document.getElementById('bloom-note')) return;
+            const it = NOTES.find(x => get(x.key) === '1'); if (!it) return;
+            const n = document.createElement('div'); n.id = 'bloom-note'; n.setAttribute('role', 'status'); if (it.cls) n.className = it.cls;
+            const ic = document.createElement('div'); ic.className = 'bloom-note-ic'; ic.textContent = it.icon;
+            const tx = document.createElement('div'); tx.className = 'bloom-note-tx'; tx.textContent = it.text;
             const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'bloom-note-ok'; ok.textContent = 'OK';
-            ok.onclick = () => { n.classList.add('out'); document.body.classList.remove('bloom-open'); setTimeout(() => n.remove(), 300); };
+            ok.onclick = () => { n.classList.add('out'); document.body.classList.remove('bloom-open'); setTimeout(() => { n.remove(); setTimeout(showNote, 400); }, 300); };
             n.append(ic, tx, ok); document.body.append(n); document.body.classList.add('bloom-open');
-            try { localStorage.removeItem('ace_bloom_note'); } catch (e) {}   // shown once, even if it is not closed
+            try { localStorage.removeItem(it.key); } catch (e) {}   // shown once, even if it is not closed
         }
         const prevLogin = window.setupAfterLogin;
-        window.setupAfterLogin = function () { const r = prevLogin.apply(this, arguments); setTimeout(() => { paint(); showNote(); }, 1200); return r; };
+        window.setupAfterLogin = function () { const r = prevLogin.apply(this, arguments); setTimeout(() => { grantFrost(); paint(); showNote(); }, 1200); return r; };
         // also when the connection server is slow or blocked: the note does not wait for it
-        window.addEventListener('load', () => setTimeout(() => { if (get('ace_myProfile')) { paint(); showNote(); } }, 1500));
+        window.addEventListener('load', () => setTimeout(() => { if (get('ace_myProfile')) { grantFrost(); paint(); showNote(); } }, 1500));
+        setInterval(grantFrost, 3600e3);   // a tab left open into the season still gets it
     })();
     /* ================= end 🌸 ================= */
 
