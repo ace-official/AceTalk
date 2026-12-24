@@ -60,29 +60,6 @@
             --label-color: #555555 !important;
         }
 
-        /* Hama OS: sistem temasına ve vurgu rengine uyum */
-        body.hama-tint { --skype-blue: var(--hama-acc) !important; --bg-base: color-mix(in srgb, var(--hama-tint) 7%, #222) !important; --grid-light: color-mix(in srgb, var(--hama-tint) 10%, #333) !important; --grid-dark: color-mix(in srgb, var(--hama-tint) 12%, #444) !important; --grid-accent: color-mix(in srgb, var(--hama-tint) 9%, #2a2a2a) !important; --bar-gray: color-mix(in srgb, var(--hama-tint) 7%, #1f1f1f) !important; }
-        body.hama-tint.light-theme { --bg-base: color-mix(in srgb, var(--hama-tint) 4%, #fff) !important; --grid-light: color-mix(in srgb, var(--hama-tint) 7%, #f3f3f5) !important; --grid-dark: color-mix(in srgb, var(--hama-tint) 14%, #ccc) !important; --grid-accent: color-mix(in srgb, var(--hama-tint) 9%, #e8e8ea) !important; --bar-gray: color-mix(in srgb, var(--hama-tint) 6%, #eee) !important; }
-        body.hama-tint .action-btn:hover, body.hama-tint .arch-out:hover, body.hama-tint .status-count, body.hama-tint button[style*="background:var(--skype-blue)"], body.hama-tint button[style*="background: var(--skype-blue)"] { color: var(--hama-acc-fg) !important; }
-        body.hama-tint .tile:not(.tile-add) .tile-initial, body.hama-tint .archived-list-item .initial { background-color: #333; }
-        body.hama-tint .share-av, body.hama-tint .recent-av, body.hama-tint .rail-av, body.hama-tint .user-corner-avatar, body.hama-tint .avatar-sq { background-color: #444; }
-        body.hama-tint.light-theme .tile:not(.tile-add) .tile-initial, body.hama-tint.light-theme .archived-list-item .initial { background-color: #f0f0f0; }
-        body.hama-tint.light-theme .share-av, body.hama-tint.light-theme .recent-av, body.hama-tint.light-theme .rail-av, body.hama-tint.light-theme .user-corner-avatar, body.hama-tint.light-theme .avatar-sq { background-color: #ccc; }
-        body.hama-tint .msg.local { background: color-mix(in srgb, var(--hama-acc) 30%, #262626); color: #f4f4f4; }
-        body.hama-tint.light-theme .msg.local { background: var(--hama-acc); color: var(--hama-acc-fg); }
-        body.hama-tint.light-theme .msg.local .msg-meta { color: color-mix(in srgb, var(--hama-acc-fg) 75%, transparent); }
-        body.hama-tint input:checked + .slider { background-color: var(--hama-acc); border-color: var(--hama-acc); }
-        body.hama-tint input:checked + .slider:before { background-color: var(--hama-acc-fg); }
-        body.hama-tint .btn-primary { background: var(--hama-acc); color: var(--hama-acc-fg); }
-        body.hama-tint .tile-sub { color: var(--hama-acc); }
-        body.hama-tint.light-theme .tile-sub { color: color-mix(in srgb, var(--hama-acc) 55%, #fff); }
-        body.hama-tint .rail-badge, body.hama-tint .recent-total, body.hama-tint .recent-badge { background: var(--hama-acc); color: var(--hama-acc-fg); }
-        body.hama-tint .toast.message { border-left-color: var(--hama-acc); }
-        body.hama-tint .rail-btn.on { color: var(--hama-acc); }
-        body.hama-tint .chat-header { border-bottom-color: color-mix(in srgb, var(--hama-acc) 30%, var(--grid-light)); }
-        body.hama-tint ::selection { background: color-mix(in srgb, var(--hama-acc) 40%, transparent); }
-        body.hama-tint .rx-badge.mine { background: color-mix(in srgb, var(--hama-acc) 18%, transparent); }
-
         /* WhatsApp archive */
         .wa-modal .modal-box { width: 400px; }
         .wa-sub { font-size: 13px; color: var(--label-color); margin: 0 0 14px; line-height: 1.45; }
@@ -637,8 +614,8 @@
         .header-right > .icon-btn { display: none; }
         .recent-scrim { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.35); }
         .recent-scrim[hidden] { display: none; }
-        .ace-drawer { position: fixed; top: 0; left: 64px; bottom: 0; z-index: 60; width: min(420px, 85vw); background: var(--bg-base); border-right: 1px solid var(--grid-dark); box-shadow: 10px 0 30px rgba(0,0,0,.35); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); transform: translateX(calc(-100% - 70px)); visibility: hidden; transition: transform .2s ease-out, visibility 0s linear .2s; }
-        .ace-drawer.open { transform: none; visibility: visible; transition: transform .2s ease-out, visibility 0s; }
+        .ace-drawer { position: fixed; top: 0; left: 64px; bottom: 0; z-index: 60; width: min(420px, 85vw); background: var(--bg-base); border-right: 1px solid var(--grid-dark); box-shadow: 10px 0 30px rgba(0,0,0,.35); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); transform: translateX(calc(-100% - 70px)); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s linear .28s; }
+        .ace-drawer.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s; }
         .recent-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 18px; background: var(--grid-dark); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--label-color); }
         .recent-total { background: var(--status-green); color: #111; padding: 2px 8px; font-size: 12px; letter-spacing: 0; }
         .recent-total[hidden] { display: none !important; }
@@ -3136,7 +3113,6 @@
 
     /* --- ACE SCREENER LOGIC (NO SETTINGS) --- */
     let idleTimer = null;
-    var hamaDocked = false;   // Hama OS'ta tarayıcı yan panelindeyken Ace Screener açılmaz
     let screenerActive = false;
     let barTimeout = null;
     const TEN_MINS = 5 * 60 * 1000;   // Dahlia: 5 minutes
@@ -3148,7 +3124,7 @@
     }
 
     function openAceScreener() {
-        if (call || isRecording || hamaDocked) { resetIdleTimer(); return; }
+        if (call || isRecording) { resetIdleTimer(); return; }
         screenerActive = true;
         document.getElementById('ace-screener-overlay').style.display = 'block'; if (window.screenerStart) screenerStart();
         document.getElementById('settings-modal').style.display = 'none';
@@ -3294,7 +3270,6 @@
             for (const id in contacts) { const c = contacts[id]; if (c && Array.isArray(c.messages)) c.messages = c.messages.map(m => slimMsg(m, limit)); }
             try {
                 localStorage.setItem('acetalk_contacts', JSON.stringify(contacts));
-                if (window.HamaOS) hamaUnreadSoon();
                 if (trimmed) showToast(ux('storageFull'), ux('storageTrimmed'), 'warning');
                 return true;
             } catch (e) {
@@ -3577,7 +3552,7 @@
 
     function saveProfile() {
         const editNameEl = document.getElementById('edit-name'); const n = editNameEl ? editNameEl.value.trim() : ''; const fileInput = document.getElementById('edit-avatar');
-        if(n) myProfile.name = n; myProfile.statusMode = tempStatusMode; delete myProfile.hamaPrev;
+        if(n) myProfile.name = n; myProfile.statusMode = tempStatusMode;
         if (fileInput && fileInput.files && fileInput.files[0]) {
             if (tooBig(fileInput.files[0], 10)) return;
             const reader = new FileReader(); reader.onload = async e => { try { myProfile.avatarB64 = await shrinkAvatar(e.target.result); } catch (er) { showToast('AceTalk', 'This picture could not be opened.', 'error'); return; } saveMyProfile(); updateProfileUI(); renderGrid(); const pModal = document.getElementById('profile-modal'); if(pModal) pModal.style.display = 'none'; connections.forEach(c => { try { c.send({type: 'profile', name: myProfile.name, avatar: myProfile.avatarB64, textStatus: myProfile.statusText, statusMode: myProfile.statusMode}); } catch(e){} }); }; reader.readAsDataURL(fileInput.files[0]);
@@ -3706,8 +3681,7 @@
                         const senderName = peerNames[conn.peer] || peerIdToName(conn.peer);
                         let notifText = typeof parsedRaw === 'string' && parsedRaw.length > 40 ? parsedRaw.substring(0, 40) + '...' : (typeof parsedRaw === 'string' ? parsedRaw : '📷 Media');
                         if (data.kind === 'html' || notifText.includes('<img') || notifText.includes('<audio') || notifText.includes('<video') || notifText.includes('<a ')) notifText = "📷 Media";
-                        if (window.HamaOS) hamaNotifyMsg(conn.peer, senderName, parsedRaw, data);
-                        else if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") { new Notification("AceTalk: " + senderName, { body: notifText, icon: safeAvatar(peerAvatars[conn.peer]) || 'acetalk-icon-192.png' }); }
+                        if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") { new Notification("AceTalk: " + senderName, { body: notifText, icon: safeAvatar(peerAvatars[conn.peer]) || 'acetalk-icon-192.png' }); }
                         if (document.visibilityState === 'visible') { showToast(senderName, notifText, 'message'); }
                     }
                 })();
@@ -3828,7 +3802,6 @@
         input.value = ''; notifyTyping(false);
         await sendTextTo(activePeerId, rawBody);
     }
-    // Hama OS: bildirimden cevap verirken sohbet açık olmayabilir; mesaj o kişinin sohbetine yazılır
     async function sendTextTo(pid, rawBody) {
         rawBody = String(rawBody || '').trim(); if (!rawBody || !pid || !loadContacts()[pid]) return false;
         const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); const msgId = Date.now().toString(); const parsed = parseMarkdown(rawBody);
@@ -4225,14 +4198,13 @@
         $c('incoming-call-sub').textContent = CL(kind === 'video' ? 'video' : 'voice');
         panel.style.display = 'flex'; ringStart(true);
         mc.on('close', () => { if (call && call.mc === mc && !call.answered && !call.ended) finishCall('missed', false); });
-        if (window.HamaOS) hamaNotifyCall(call);
-        else try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('AceTalk · ' + CL('incoming'), { body: callPeerName(mc.peer), icon: 'acetalk-icon-192.png' }); } catch (e) {}
+        try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('AceTalk · ' + CL('incoming'), { body: callPeerName(mc.peer), icon: 'acetalk-icon-192.png' }); } catch (e) {}
         call.ringTimer = setTimeout(() => { if (call && call.dir === 'in' && !call.answered) finishCall('missed'); }, CALL_RING_MS);
     }
     async function answerCall() {
         if (!call || call.dir !== 'in' || call.answered) return;
         call.answered = true; clearTimeout(call.ringTimer); ringStop();
-        $c('incoming-call-panel').style.display = 'none'; hamaCallEnd(call);
+        $c('incoming-call-panel').style.display = 'none';
         let media;
         try { media = await getMedia(call.kind); } catch (e) { showToast(CL('voice'), CL('media'), 'error'); sendCallSignal(call.peerId, { type: 'call_rejected' }); finishCall('rejectedByMe'); return; }
         if (!call || call.ended) { media.stream.getTracks().forEach(t => t.stop()); return; }
@@ -4272,7 +4244,7 @@
         if (closeMc && c.mc) { try { c.mc.close(); } catch (e) {} }
         if (c.local) c.local.getTracks().forEach(t => t.stop());
         if (c.screen) c.screen.getTracks().forEach(t => t.stop());
-        hideCallUI(); hamaCallEnd(c);
+        hideCallUI();
         const dur = c.connectedAt ? (Date.now() - c.connectedAt) / 1000 : 0;
         if (!silent) logCall(c.peerId, c.kind, c.dir, c.connectedAt ? 'answered' : status, dur, c.startedAt);
     }
@@ -4331,88 +4303,6 @@
             return prev;
         } catch (e) { return null; }
     }
-
-    /* ================= Hama OS =================
-       Hama OS'ta (window.HamaOS varsa) mesaj ve arama bildirimleri sistemin kendi kartlarında görünür:
-       mesaja AceTalk'a girmeden cevap verilir, arama kartından açılır, mesaj yazılır ya da kapatılır.
-       Başka yerlerde (tarayıcı, telefon) hiçbir şey değişmez. */
-    function hamaPlain(raw, kind) {
-        if (kind === 'html' || typeof raw !== 'string' || /<(img|audio|video|a)\b/i.test(raw)) return '📷 Media';
-        return raw.slice(0, 1000);
-    }
-    var hamaUnreadT = null, hamaUnreadN = -1;   // var: saveContacts bu satırdan önce de çağrılabilir
-    function hamaUnreadSoon() {
-        clearTimeout(hamaUnreadT);
-        hamaUnreadT = setTimeout(() => {
-            const all = loadContacts(); let n = 0;
-            Object.values(all).forEach(c => { if (c && !c.isArchived && Array.isArray(c.messages)) n += c.messages.filter(m => m && m.type === 'remote' && m.status !== 'seen' && !m.isDeleted).length; });
-            if (n === hamaUnreadN) return; hamaUnreadN = n;
-            try { window.HamaOS.notify({ kind: 'unread', n }); } catch (e) {}
-        }, 300);
-    }
-    function hamaContacts() {
-        const all = loadContacts(); const last = c => { const m = (c.messages || [])[c.messages.length - 1]; return m ? (Number(m.msgId) || 0) : 0; };
-        const list = Object.keys(all).filter(pid => all[pid] && !all[pid].isArchived).sort((x, y) => last(all[y]) - last(all[x])).slice(0, 150)
-            .map(pid => ({ peer: pid, name: peerNames[pid] || all[pid].name || peerIdToName(pid), avatar: safeAvatar(peerAvatars[pid]) || '' }));
-        try { window.HamaOS.notify({ kind: 'contacts', list }); } catch (e) {}
-    }
-    async function hamaShare(pid, a) {
-        const fail = why => { try { window.HamaOS.notify({ kind: 'shared', peer: pid, n: 0, text: why || '' }); } catch (e) {} };
-        if (!pid || !loadContacts()[pid]) return fail();
-        if (a.error === 'big') return fail('20 MB');
-        if (a.error || typeof a.data !== 'string' || !/^data:[\w.+\/-]*;base64,[A-Za-z0-9+\/=]*$/.test(a.data)) return fail();
-        openChat(pid);
-        try { await sendMediaData(a.name, a.data); } catch (e) { return fail(); }
-        try { window.HamaOS.notify({ kind: 'shared', peer: pid, n: 1 }); } catch (e) {}
-    }
-    // Hama'da Rahatsız Etme açılınca durum da Rahatsız Etme olur; kapanınca önceki duruma döner
-    function hamaStatus(mode) {
-        const before = myProfile.statusMode || 'online';
-        if (mode === 'dnd') { if (before !== 'dnd') { myProfile.hamaPrev = before; myProfile.statusMode = 'dnd'; } }
-        else if (mode === 'auto') { if (myProfile.hamaPrev) { myProfile.statusMode = STATUS_MODES.includes(myProfile.hamaPrev) ? myProfile.hamaPrev : 'online'; delete myProfile.hamaPrev; } }
-        if (myProfile.statusMode === before) return;
-        saveMyProfile(); try { updateProfileUI(); } catch (e) {}
-        const contacts = loadContacts();
-        connections.forEach(c => { if (contacts[c.peer]) { try { c.send({ type: 'profile', name: myProfile.name, avatar: myProfile.avatarB64, textStatus: myProfile.statusText, statusMode: myProfile.statusMode }); } catch (e) {} } });
-    }
-    // Hama'nın açık/koyu teması ve vurgu rengi: kayıtlı AceTalk tercihine dokunmadan uygulanır
-    function hamaTheme(a) {
-        const ok = v => typeof v === 'string' && v.length < 90 && /^[a-z0-9#(),.%\s\/-]+$/i.test(v) && CSS.supports('color', v);
-        if (!ok(a.acc) || !ok(a.accFg) || !ok(a.tint)) return;
-        const b = document.body;
-        b.style.setProperty('--hama-acc', a.acc); b.style.setProperty('--hama-acc-fg', a.accFg); b.style.setProperty('--hama-tint', a.tint);
-        b.classList.add('hama-tint'); b.classList.toggle('light-theme', !a.dark);
-        const tg = document.getElementById('theme-toggle'); if (tg) tg.checked = !a.dark;
-    }
-    function hamaNotifyMsg(pid, name, raw, data) {
-        try { window.HamaOS.notify({ kind: 'message', key: String(data.msgId || Date.now()), peer: pid, name: String(name || ''), text: hamaPlain(raw, data.kind), avatar: safeAvatar(peerAvatars[pid]) || '' }); } catch (e) {}
-    }
-    function hamaNotifyCall(c) {
-        if (!c) return;
-        try { window.HamaOS.notify({ kind: 'call', key: String(c.startedAt), peer: c.peerId, name: callPeerName(c.peerId), video: c.kind === 'video', avatar: safeAvatar(peerAvatars[c.peerId]) || '' }); } catch (e) {}
-    }
-    function hamaCallEnd(c) {
-        if (!c || !window.HamaOS) return;
-        try { window.HamaOS.notify({ kind: 'call-end', key: String(c.startedAt), peer: c.peerId }); } catch (e) {}
-    }
-    if (window.HamaOS && window.HamaOS.onAction) window.HamaOS.onAction(a => {
-        if (!a || typeof a !== 'object') return;
-        const pid = typeof a.peer === 'string' ? a.peer : '';
-        const ringing = call && call.dir === 'in' && !call.answered && call.peerId === pid;
-        if (a.action === 'reply') sendTextTo(pid, a.text);
-        else if (a.action === 'open') { if (pid && loadContacts()[pid]) openChat(pid); }
-        else if (a.action === 'answer') { if (ringing) answerCall(); }
-        else if (a.action === 'decline') { if (ringing) rejectCall(); }
-        // Aramayı mesajla reddet (telefondaki gibi): önce mesaj, sonra arama kapanır
-        else if (a.action === 'decline-msg') { sendTextTo(pid, a.text).finally(() => { if (call && call.dir === 'in' && !call.answered && call.peerId === pid) rejectCall(); }); }
-        else if (a.action === 'contacts') hamaContacts();
-        else if (a.action === 'share') hamaShare(pid, a);
-        else if (a.action === 'status') hamaStatus(a.mode);
-        else if (a.action === 'theme') hamaTheme(a);
-        else if (a.action === 'wa-import') { if (window.hamaWaImport) window.hamaWaImport(a.name, a.data, a.error); }
-        else if (a.action === 'dock') { hamaDocked = !!a.on; if (hamaDocked && screenerActive) closeAceScreener(); }
-    });
-    if (window.HamaOS) { try { window.HamaOS.notify({ kind: 'ready' }); } catch (e) {} hamaUnreadSoon(); }
 
     window.addEventListener('beforeunload', () => { if (call) { try { sendCallSignal(call.peerId, { type: 'cancel_call', reason: 'hangup' }); } catch (e) {} } });
     /* ================= end calls ================= */
@@ -4836,8 +4726,6 @@
         addButtons();
         if (typeof window.changeLanguage === 'function') { const prev = window.changeLanguage; window.changeLanguage = function () { const r = prev.apply(this, arguments); try { labels(); } catch (e) {} return r; }; }
         if (typeof window.toggleChatOptions === 'function') { const prev = window.toggleChatOptions; window.toggleChatOptions = function () { const it = document.getElementById('wa-history-item'); if (it) it.style.display = (links[activePeerId] || []).length ? '' : 'none'; return prev.apply(this, arguments); }; }
-        window.hamaWaImport = (name, data, err) => { if (err || !data) { showToast(tx(err === 'big' ? 'zip64' : 'failed'), '', 'error'); return; } openSettingsClose(); importData(String(name || ''), data); };
-        function openSettingsClose() { const sm = document.getElementById('settings-modal'); if (sm) sm.style.display = 'none'; }
     })();
     /* ================= end WhatsApp archive import ================= */
 </script>
